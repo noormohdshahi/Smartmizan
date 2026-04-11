@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Smartmizan — GST Reports & Financial Statements</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1a56db;--blue2:#dbeafe;--green:#059669;--green2:#d1fae5;
+  --red:#dc2626;--red2:#fee2e2;--amber:#d97706;--amber2:#fef3c7;
+  --violet:#7c3aed;--violet2:#ede9fe;--teal:#0d9488;--teal2:#ccfbf1;
+  --text:#0f172a;--text2:#374151;--text3:#6b7280;--muted:#94a3b8;
+  --border:#e2e8f0;--bg:#f0f4f8;--card:#fff;
+  --fd:'Inter',system-ui,sans-serif;
+}
+body{font-family:var(--fd);background:var(--bg);color:var(--text);font-size:14px}
+.container{max-width:1200px;margin:0 auto;padding:0 16px}
+
+/* ── Header ── */
+.app-header{background:var(--blue);color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.app-logo{font-size:20px;font-weight:800;letter-spacing:-0.5px}
+.app-nav{display:flex;gap:4px}
+.nav-btn{padding:6px 14px;border-radius:8px;border:none;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.nav-btn:hover,.nav-btn.active{background:rgba(255,255,255,.25)}
+
+/* ── Page tabs ── */
+.tab-bar{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:0}
+.tab{padding:14px 20px;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:.15s}
+.tab:hover{color:var(--blue)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ── Period selector ── */
+.period-bar{background:#fff;padding:12px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.period-select{padding:7px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#fff;cursor:pointer}
+.period-select:focus{outline:none;border-color:var(--blue)}
+.btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-outline{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn-outline:hover{background:var(--blue2)}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{background:#047857}
+.btn-sm{padding:5px 12px;font-size:12px}
+
+/* ── Cards ── */
+.page{display:none;padding:24px}
+.page.active{display:block}
+.card{background:#fff;border-radius:12px;padding:20px;border:1px solid var(--border);margin-bottom:16px}
+.card-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-title span{font-size:18px}
+
+/* ── Summary tiles ── */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.summary-tile{background:#fff;border-radius:12px;padding:18px;border:1px solid var(--border);position:relative;overflow:hidden}
+.summary-tile::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:50%;opacity:.08;transform:translate(20px,-20px)}
+.tile-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:6px}
+.tile-amount{font-size:24px;font-weight:800;color:var(--text)}
+.tile-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.tile-blue::before{background:var(--blue)} .tile-blue .tile-amount{color:var(--blue)}
+.tile-green::before{background:var(--green)} .tile-green .tile-amount{color:var(--green)}
+.tile-red::before{background:var(--red)} .tile-red .tile-amount{color:var(--red)}
+.tile-amber::before{background:var(--amber)} .tile-amber .tile-amount{color:var(--amber)}
+
+/* ── Tables ── */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f8fafc;padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+.num{text-align:right;font-family:'JetBrains Mono','Courier New',monospace}
+.total-row td{font-weight:700;background:#f0f4f8;color:var(--text)}
+.total-row.highlight td{background:var(--blue);color:#fff}
+
+/* ── Balance Sheet Horizontal ── */
+.bs-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.bs-side{padding:0}
+.bs-side-hd{background:var(--blue);color:#fff;padding:10px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.bs-side:first-child .bs-side-hd{border-right:1px solid rgba(255,255,255,.2)}
+.bs-section{padding:12px 16px;border-bottom:1px solid var(--border)}
+.bs-section:last-child{border-bottom:none}
+.bs-section-label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);letter-spacing:.4px;margin-bottom:8px}
+.bs-row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+.bs-row.indent{padding-left:12px}
+.bs-row.subtotal{font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px}
+.bs-total{background:linear-gradient(135deg,var(--blue),#1d4ed8);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;font-weight:800;font-size:14px}
+
+/* ── P&L ── */
+.pl-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pl-section{background:#fff;border-radius:10px;border:1px solid var(--border);overflow:hidden}
+.pl-section-hd{padding:12px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#fff}
+.pl-section-hd.income{background:var(--green)}
+.pl-section-hd.expense{background:var(--red)}
+.pl-row{display:flex;justify-content:space-between;padding:8px 16px;font-size:13px;border-bottom:1px solid var(--border)}
+.pl-row.subtotal{font-weight:700;background:#f8fafc}
+.pl-row.gross{font-weight:800;background:linear-gradient(135deg,#f0fdf4,#dcfce7);color:var(--green)}
+.pl-row.net-profit{font-weight:800;background:linear-gradient(135deg,var(--green),#047857);color:#fff;font-size:14px}
+.pl-row.net-loss{font-weight:800;background:linear-gradient(135deg,var(--red),#b91c1c);color:#fff;font-size:14px}
+
+/* ── GST Return sections ── */
+.gst-section{background:#fff;border-radius:10px;border:1px solid var(--border);margin-bottom:16px;overflow:hidden}
+.gst-section-hd{background:#f8fafc;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);cursor:pointer}
+.gst-section-title{font-size:13px;font-weight:700;color:var(--text)}
+.gst-section-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--blue2);color:var(--blue)}
+.gst-section-body{padding:0}
+.gst-section-body.collapsed{display:none}
+
+/* ── Status badges ── */
+.badge{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-draft{background:var(--amber2);color:var(--amber)}
+.badge-filed{background:var(--green2);color:var(--green)}
+.badge-locked{background:var(--violet2);color:var(--violet)}
+
+/* ── Format toggle ── */
+.format-toggle{display:flex;gap:0;background:var(--bg);border-radius:8px;padding:3px;border:1px solid var(--border)}
+.fmt-btn{padding:5px 14px;border-radius:6px;border:none;background:transparent;font-size:12px;font-weight:600;color:var(--text3);cursor:pointer;transition:.15s}
+.fmt-btn.active{background:#fff;color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+/* ── Loading ── */
+.loading{display:flex;align-items:center;justify-content:center;padding:48px;color:var(--muted);font-size:13px;gap:8px}
+.spinner{width:20px;height:20px;border:2.5px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Amounts ── */
+.amt{font-family:'JetBrains Mono','Courier New',monospace}
+.amt-pos{color:var(--green)}
+.amt-neg{color:var(--red)}
+.amt-zero{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- App Header -->
+<header class="app-header">
+  <div class="app-logo">📊 Smartmizan</div>
+  <nav class="app-nav">
+    <button class="nav-btn active" onclick="showSection('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="showSection('gstr1')">GSTR-1</button>
+    <button class="nav-btn" onclick="showSection('gstr3b')">GSTR-3B</button>
+    <button class="nav-btn" onclick="showSection('balance-sheet')">Balance Sheet</button>
+    <button class="nav-btn" onclick="showSection('pl')">P&amp;L</button>
+    <button class="nav-btn" onclick="showSection('receivables')">Receivables</button>
+  </nav>
+</header>
+
+<!-- Period + Controls Bar -->
+<div class="period-bar">
+  <label style="font-size:12px;font-weight:700;color:var(--text3)">COMPANY</label>
+  <select class="period-select" id="sel-company" onchange="onCompanyChange()">
+    <option value="">Select Company...</option>
+  </select>
+
+  <label style="font-size:12px;font-weight:700;color:var(--text3)">PERIOD</label>
+  <select class="period-select" id="sel-period">
+    <option value="">All Periods</option>
+  </select>
+
+  <label style="font-size:12px;font-weight:700;color:var(--text3)">FROM</label>
+  <input type="date" class="period-select" id="from-date"/>
+
+  <label style="font-size:12px;font-weight:700;color:var(--text3)">TO</label>
+  <input type="date" class="period-select" id="to-date"/>
+
+  <button class="btn btn-primary" onclick="loadCurrentSection()">🔄 Refresh</button>
+  <button class="btn btn-outline" id="btn-export" onclick="exportCurrentSection()" style="display:none">⬇ Export</button>
+</div>
+
+<!-- Tabs (context sensitive) -->
+<div class="tab-bar" id="tab-bar" style="display:none"></div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- DASHBOARD                               -->
+<!-- ════════════════════════════════════════ -->
+<div id="section-dashboard" class="page active">
+  <div class="container">
+    <div id="gst-summary-tiles">
+      <div class="loading"><div class="spinner"></div> Loading GST summary...</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>📅</span> Available GST Periods</div>
+      <div id="periods-table">
+        <div class="loading"><div class="spinner"></div> Loading periods...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- GSTR-1                                  -->
+<!-- ════════════════════════════════════════ -->
+<div id="section-gstr1" class="page">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <h2 style="font-size:18px;font-weight:800">GSTR-1 — Details of Outward Supplies</h2>
+        <p style="font-size:12px;color:var(--text3);margin-top:2px">Monthly return for all sales transactions</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="exportGSTR1('json')">⬇ JSON</button>
+        <button class="btn btn-outline btn-sm" onclick="exportGSTR1('csv')">⬇ CSV</button>
+        <button class="btn btn-success btn-sm" onclick="lockReturn('GSTR1')">🔒 File Return</button>
+      </div>
+    </div>
+    <div id="gstr1-content">
+      <div class="loading"><div class="spinner"></div> Select a period to load GSTR-1...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- GSTR-3B                                 -->
+<!-- ════════════════════════════════════════ -->
+<div id="section-gstr3b" class="page">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <h2 style="font-size:18px;font-weight:800">GSTR-3B — Summary Return</h2>
+        <p style="font-size:12px;color:var(--text3);margin-top:2px">Monthly GST payment challan</p>
+      </div>
+      <button class="btn btn-success btn-sm" onclick="lockReturn('GSTR3B')">🔒 File Return</button>
+    </div>
+    <div id="gstr3b-content">
+      <div class="loading"><div class="spinner"></div> Select a period to load GSTR-3B...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- BALANCE SHEET                           -->
+<!-- ════════════════════════════════════════ -->
+<div id="section-balance-sheet" class="page">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <h2 style="font-size:18px;font-weight:800">Balance Sheet</h2>
+        <p style="font-size:12px;color:var(--text3);margin-top:2px">Horizontal format — Liabilities | Assets</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="format-toggle">
+          <button class="fmt-btn active" id="bs-fmt-detailed" onclick="setBSFormat('detailed')">Detailed</button>
+          <button class="fmt-btn" id="bs-fmt-condensed" onclick="setBSFormat('condensed')">Condensed</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="printSection()">🖨 Print</button>
+      </div>
+    </div>
+    <div id="bs-content">
+      <div class="loading"><div class="spinner"></div> Select a company to load Balance Sheet...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- P&L                                     -->
+<!-- ════════════════════════════════════════ -->
+<div id="section-pl" class="page">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <h2 style="font-size:18px;font-weight:800">Profit &amp; Loss Statement</h2>
+        <p style="font-size:12px;color:var(--text3);margin-top:2px">Income &amp; Expenditure Account</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="format-toggle">
+          <button class="fmt-btn active" id="pl-fmt-detailed" onclick="setPLFormat('detailed')">Detailed</button>
+          <button class="fmt-btn" id="pl-fmt-condensed" onclick="setPLFormat('condensed')">Condensed</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="printSection()">🖨 Print</button>
+      </div>
+    </div>
+    <div id="pl-content">
+      <div class="loading"><div class="spinner"></div> Select a company to load P&amp;L...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- RECEIVABLES                             -->
+<!-- ════════════════════════════════════════ -->
+<div id="section-receivables" class="page">
+  <div class="container">
+    <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Outstanding Receivables</h2>
+    <div id="recv-content">
+      <div class="loading"><div class="spinner"></div> Loading receivables...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  SMARTMIZAN REPORTS UI
+// ══════════════════════════════════════════════════════════
+
+const API = 'https://api.smartmizan.app'; // Change to your backend URL
+let _token      = localStorage.getItem('smartmizan_jwt') || '';
+let _companyId  = '';
+let _bsFormat   = 'detailed';
+let _plFormat   = 'detailed';
+let _section    = 'dashboard';
+
+// ── Helpers ──────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+const fmtAmt = n => '₹' + Math.abs(parseFloat(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct = n => (parseFloat(n)||0).toFixed(1) + '%';
+
+async function api(path, params = {}) {
+  const url = new URL(API + path);
+  Object.entries(params).forEach(([k,v]) => { if(v !== undefined && v !== '') url.searchParams.set(k,v); });
+  const r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + _token } });
+  if (!r.ok) throw new Error((await r.json()).error || 'API error');
+  return r.json();
+}
+
+function loading(elId) {
+  $(elId).innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+}
+
+// ── Init ──────────────────────────────────────────────────
+
+window.addEventListener('DOMContentLoaded', async () => {
+  // Set default date range (current financial year)
+  const now = new Date();
+  const fyStart = now.getMonth() >= 3
+    ? new Date(now.getFullYear(), 3, 1)
+    : new Date(now.getFullYear()-1, 3, 1);
+  $('from-date').value = fyStart.toISOString().slice(0,10);
+  $('to-date').value   = now.toISOString().slice(0,10);
+
+  // Load companies
+  if (_token) {
+    try {
+      const { data } = await api('/api/companies');
+      const sel = $('sel-company');
+      data.forEach(co => {
+        const opt = document.createElement('option');
+        opt.value = co.id; opt.textContent = co.name;
+        sel.appendChild(opt);
+      });
+      if (data.length) {
+        _companyId = data[0].id;
+        sel.value = _companyId;
+        await loadPeriods();
+        await loadDashboard();
+      }
+    } catch(e) { console.error(e); }
+  }
+});
+
+async function onCompanyChange() {
+  _companyId = $('sel-company').value;
+  if (!_companyId) return;
+  await loadPeriods();
+  await loadCurrentSection();
+}
+
+async function loadPeriods() {
+  try {
+    const { data } = await api('/api/gst/periods', { company_id: _companyId });
+    const sel = $('sel-period');
+    sel.innerHTML = '<option value="">All Periods</option>';
+    data.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.period;
+      opt.textContent = formatPeriod(p.period) + ` (${p.txn_count} txns)`;
+      sel.appendChild(opt);
+    });
+    if (data.length) sel.value = data[0].period;
+  } catch(e) {}
+}
+
+// ── Navigation ────────────────────────────────────────────
+
+function showSection(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $('section-'+name)?.classList.add('active');
+  event?.target?.classList.add('active');
+  _section = name;
+  $('btn-export').style.display = ['gstr1','gstr3b'].includes(name) ? 'inline-flex' : 'none';
+  loadCurrentSection();
+}
+
+function loadCurrentSection() {
+  if (!_companyId) return;
+  const section = _section;
+  if (section === 'dashboard')     loadDashboard();
+  else if (section === 'gstr1')    loadGSTR1();
+  else if (section === 'gstr3b')   loadGSTR3B();
+  else if (section === 'balance-sheet') loadBalanceSheet();
+  else if (section === 'pl')       loadPL();
+  else if (section === 'receivables') loadReceivables();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────
+
+async function loadDashboard() {
+  const period   = $('sel-period').value;
+  const fromDate = $('from-date').value;
+  const toDate   = $('to-date').value;
+
+  try {
+    const params = { company_id: _companyId };
+    if (period) params.period = period;
+    else { params.from_date = fromDate; params.to_date = toDate; }
+
+    const gst = await api('/api/reports/gst', params);
+
+    $('gst-summary-tiles').innerHTML = `
+      <div class="summary-grid">
+        <div class="summary-tile tile-green">
+          <div class="tile-label">Output GST (Sales)</div>
+          <div class="tile-amount amt">${fmtAmt(gst.outputGST)}</div>
+          <div class="tile-sub">GST collected on sales</div>
+        </div>
+        <div class="summary-tile tile-blue">
+          <div class="tile-label">Input GST (Purchases)</div>
+          <div class="tile-amount amt">${fmtAmt(gst.inputGST)}</div>
+          <div class="tile-sub">GST paid on purchases (ITC)</div>
+        </div>
+        <div class="summary-tile ${gst.netGST >= 0 ? 'tile-red' : 'tile-green'}">
+          <div class="tile-label">Net GST Payable</div>
+          <div class="tile-amount amt">${fmtAmt(gst.netGST)}</div>
+          <div class="tile-sub">Output − Input Tax Credit</div>
+        </div>
+        <div class="summary-tile tile-amber">
+          <div class="tile-label">CGST / SGST / IGST</div>
+          <div class="tile-amount" style="font-size:14px">
+            <span class="amt">${fmtAmt(gst.cgst)}</span>
+            <span style="color:var(--muted);font-size:11px"> / </span>
+            <span class="amt">${fmtAmt(gst.sgst)}</span>
+            <span style="color:var(--muted);font-size:11px"> / </span>
+            <span class="amt">${fmtAmt(gst.igst)}</span>
+          </div>
+          <div class="tile-sub">Net: C / S / I</div>
+        </div>
+      </div>`;
+
+    // Periods table
+    const { data: periods } = await api('/api/gst/periods', { company_id: _companyId });
+    $('periods-table').innerHTML = periods.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Period</th><th class="num">Sales</th><th class="num">Purchases</th>
+            <th class="num">Transactions</th><th>GSTR-1</th><th>GSTR-3B</th><th>Actions</th>
+          </tr></thead>
+          <tbody>
+            ${periods.map(p => `<tr>
+              <td><strong>${formatPeriod(p.period)}</strong></td>
+              <td class="num amt">${fmtAmt(p.sale_total)}</td>
+              <td class="num amt">${fmtAmt(p.purchase_total)}</td>
+              <td class="num">${p.txn_count}</td>
+              <td><span class="badge badge-${p.gstr1_status}">${p.gstr1_status.toUpperCase()}</span></td>
+              <td><span class="badge badge-${p.gstr3b_status}">${p.gstr3b_status.toUpperCase()}</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="selectPeriodAndGo('${p.period}','gstr1')">GSTR-1</button>
+                <button class="btn btn-outline btn-sm" onclick="selectPeriodAndGo('${p.period}','gstr3b')">GSTR-3B</button>
+              </td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>` : '<p style="color:var(--muted);padding:20px;text-align:center">No data found for selected period</p>';
+
+  } catch(e) { $('gst-summary-tiles').innerHTML = `<div class="card" style="color:var(--red)">Error: ${e.message}</div>`; }
+}
+
+// ── GSTR-1 ────────────────────────────────────────────────
+
+async function loadGSTR1() {
+  const period = $('sel-period').value;
+  if (!period) { $('gstr1-content').innerHTML = '<div class="card"><p style="color:var(--muted)">Select a period to view GSTR-1</p></div>'; return; }
+  loading('gstr1-content');
+
+  try {
+    const data = await api('/api/gst/gstr1', { company_id: _companyId, period });
+    let html = '';
+
+    // Status bar
+    html += `<div class="card" style="background:${data.status==='filed'?'var(--green2)':'#fff3f0'}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong>GSTR-1 — ${formatPeriod(period)}</strong> &nbsp;
+          <span class="badge badge-${data.status}">${data.status.toUpperCase()}</span>
+          ${data.filed_at ? '<span style="font-size:12px;color:var(--text3)"> · Filed on '+new Date(data.filed_at).toLocaleDateString('en-IN')+'</span>' : ''}
+        </div>
+        <div style="text-align:right;font-size:13px">
+          Invoices: <strong>${data.summary?.invoice_count||0}</strong> &nbsp;|&nbsp;
+          Total IGST: <strong>${fmtAmt(data.summary?.total_igst)}</strong> &nbsp;|&nbsp;
+          Total CGST+SGST: <strong>${fmtAmt((data.summary?.total_cgst||0)+(data.summary?.total_sgst||0))}</strong>
+        </div>
+      </div>
+    </div>`;
+
+    // B2B Section
+    html += gstrSection('4A. B2B Invoices (Registered Buyers)',
+      data.b2b?.length || 0,
+      data.b2b?.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>GSTIN</th><th>Party Name</th><th>Invoice No</th><th>Date</th>
+          <th>Place of Supply</th><th class="num">Taxable</th><th class="num">IGST</th>
+          <th class="num">CGST</th><th class="num">SGST</th><th class="num">Invoice Value</th></tr></thead>
+        <tbody>
+          ${data.b2b.flatMap(g => g.invoices.map(inv => `<tr>
+            <td><code>${g.gstin}</code></td><td>${g.party_name||''}</td>
+            <td>${inv.invoice_no}</td><td>${inv.invoice_date||''}</td>
+            <td>${inv.place_of_supply||''}</td>
+            <td class="num amt">${fmtAmt(inv.taxable_value)}</td>
+            <td class="num amt">${fmtAmt(inv.igst)}</td>
+            <td class="num amt">${fmtAmt(inv.cgst)}</td>
+            <td class="num amt">${fmtAmt(inv.sgst)}</td>
+            <td class="num amt">${fmtAmt(inv.invoice_value)}</td>
+          </tr>`)).join('')}
+        </tbody>
+      </table></div>` : '<p style="padding:16px;color:var(--muted)">No B2B invoices</p>'
+    );
+
+    // B2C Small
+    html += gstrSection('7. B2C Others (Unregistered)',
+      data.b2c_small?.length || 0,
+      data.b2c_small?.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>State</th><th>Supply Type</th><th class="num">GST Rate</th>
+          <th class="num">Taxable Value</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+        <tbody>
+          ${(data.b2c_small||[]).map(s => `<tr>
+            <td>${s.state_name}</td><td>${s.supply_type==='INTER'?'Inter-State':'Intra-State'}</td>
+            <td class="num">${s.gst_rate}%</td>
+            <td class="num amt">${fmtAmt(s.taxable_value)}</td>
+            <td class="num amt">${fmtAmt(s.igst)}</td>
+            <td class="num amt">${fmtAmt(s.cgst)}</td>
+            <td class="num amt">${fmtAmt(s.sgst)}</td>
+          </tr>`).join('')}
+          <tr class="total-row"><td colspan="3">Total</td>
+            <td class="num amt">${fmtAmt(data.b2c_small.reduce((a,s)=>a+s.taxable_value,0))}</td>
+            <td class="num amt">${fmtAmt(data.b2c_small.reduce((a,s)=>a+s.igst,0))}</td>
+            <td class="num amt">${fmtAmt(data.b2c_small.reduce((a,s)=>a+s.cgst,0))}</td>
+            <td class="num amt">${fmtAmt(data.b2c_small.reduce((a,s)=>a+s.sgst,0))}</td>
+          </tr>
+        </tbody></table></div>` : '<p style="padding:16px;color:var(--muted)">No B2C transactions</p>'
+    );
+
+    // HSN Summary
+    html += gstrSection('12. HSN/SAC Summary',
+      data.hsn_summary?.length || 0,
+      data.hsn_summary?.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>HSN/SAC</th><th>Description</th><th>UQC</th><th class="num">Qty</th>
+          <th class="num">Taxable Value</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th></tr></thead>
+        <tbody>
+          ${data.hsn_summary.map(h => `<tr>
+            <td><code>${h.hsn_sac||'—'}</code></td><td>${h.description||''}</td><td>${h.uqc}</td>
+            <td class="num">${h.qty}</td>
+            <td class="num amt">${fmtAmt(h.taxable_value)}</td>
+            <td class="num amt">${fmtAmt(h.igst)}</td>
+            <td class="num amt">${fmtAmt(h.cgst)}</td>
+            <td class="num amt">${fmtAmt(h.sgst)}</td>
+          </tr>`).join('')}
+        </tbody></table></div>` : '<p style="padding:16px;color:var(--muted)">No HSN data</p>'
+    );
+
+    $('gstr1-content').innerHTML = html;
+  } catch(e) { $('gstr1-content').innerHTML = `<div class="card" style="color:var(--red)">Error: ${e.message}</div>`; }
+}
+
+// ── GSTR-3B ───────────────────────────────────────────────
+
+async function loadGSTR3B() {
+  const period = $('sel-period').value;
+  if (!period) { $('gstr3b-content').innerHTML = '<div class="card"><p style="color:var(--muted)">Select a period to view GSTR-3B</p></div>'; return; }
+  loading('gstr3b-content');
+
+  try {
+    const d = await api('/api/gst/gstr3b', { company_id: _companyId, period });
+    const os = d.section_31.taxable_outward;
+    const itc = d.section_32;
+    const np = d.net_payable;
+
+    $('gstr3b-content').innerHTML = `
+    <div class="card">
+      <div class="card-title"><span>📋</span> 3.1 — Outward Supplies (Sales)</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Nature of Supply</th><th class="num">Total Taxable Value</th>
+          <th class="num">Integrated Tax (IGST)</th><th class="num">Central Tax (CGST)</th>
+          <th class="num">State Tax (SGST)</th><th class="num">Cess</th></tr></thead>
+        <tbody>
+          <tr><td>(a) Outward taxable supplies</td>
+            <td class="num amt">${fmtAmt(os.taxable_value)}</td>
+            <td class="num amt">${fmtAmt(os.igst)}</td>
+            <td class="num amt">${fmtAmt(os.cgst)}</td>
+            <td class="num amt">${fmtAmt(os.sgst)}</td>
+            <td class="num amt">${fmtAmt(os.cess)}</td>
+          </tr>
+          <tr><td>(b) Nil/Exempt/Non-GST — Inter-state</td>
+            <td class="num amt">${fmtAmt(d.section_31.nil_exempt_non_gst?.inter_state)}</td>
+            <td colspan="4" style="color:var(--muted);font-size:12px;text-align:center">N/A</td>
+          </tr>
+          <tr><td>(b) Nil/Exempt/Non-GST — Intra-state</td>
+            <td class="num amt">${fmtAmt(d.section_31.nil_exempt_non_gst?.intra_state)}</td>
+            <td colspan="4" style="color:var(--muted);font-size:12px;text-align:center">N/A</td>
+          </tr>
+          <tr class="total-row"><td>Total Output Tax</td>
+            <td class="num amt">${fmtAmt(os.taxable_value)}</td>
+            <td class="num amt">${fmtAmt(os.igst)}</td>
+            <td class="num amt">${fmtAmt(os.cgst)}</td>
+            <td class="num amt">${fmtAmt(os.sgst)}</td>
+            <td class="num amt">0.00</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📥</span> 4 — Eligible ITC (Input Tax Credit from Purchases)</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Details</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Cess</th></tr></thead>
+        <tbody>
+          <tr><td>(A) ITC Available (GSTR-2B)</td>
+            <td class="num amt">${fmtAmt(itc.igst)}</td>
+            <td class="num amt">${fmtAmt(itc.cgst)}</td>
+            <td class="num amt">${fmtAmt(itc.sgst)}</td>
+            <td class="num amt">${fmtAmt(itc.cess)}</td>
+          </tr>
+          <tr><td>(B) ITC Reversed / Ineligible</td>
+            <td class="num">0.00</td><td class="num">0.00</td>
+            <td class="num">0.00</td><td class="num">0.00</td>
+          </tr>
+          <tr class="total-row"><td>Net ITC Available</td>
+            <td class="num amt">${fmtAmt(itc.igst)}</td>
+            <td class="num amt">${fmtAmt(itc.cgst)}</td>
+            <td class="num amt">${fmtAmt(itc.sgst)}</td>
+            <td class="num amt">${fmtAmt(itc.cess)}</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card" style="border:2px solid ${np.total>0?'var(--red)':'var(--green)'}">
+      <div class="card-title"><span>${np.total>0?'💸':'✅'}</span> Net Tax Payable</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tax Head</th><th class="num">Output Tax</th><th class="num">ITC</th><th class="num">Net Payable</th></tr></thead>
+        <tbody>
+          <tr><td>IGST</td>
+            <td class="num amt">${fmtAmt(os.igst)}</td>
+            <td class="num amt">${fmtAmt(itc.igst)}</td>
+            <td class="num amt ${np.igst>0?'amt-neg':''}">${fmtAmt(np.igst)}</td>
+          </tr>
+          <tr><td>CGST</td>
+            <td class="num amt">${fmtAmt(os.cgst)}</td>
+            <td class="num amt">${fmtAmt(itc.cgst)}</td>
+            <td class="num amt ${np.cgst>0?'amt-neg':''}">${fmtAmt(np.cgst)}</td>
+          </tr>
+          <tr><td>SGST/UTGST</td>
+            <td class="num amt">${fmtAmt(os.sgst)}</td>
+            <td class="num amt">${fmtAmt(itc.sgst)}</td>
+            <td class="num amt ${np.sgst>0?'amt-neg':''}">${fmtAmt(np.sgst)}</td>
+          </tr>
+          <tr class="total-row highlight"><td>TOTAL PAYABLE</td>
+            <td class="num amt">${fmtAmt(os.igst+os.cgst+os.sgst)}</td>
+            <td class="num amt">${fmtAmt(itc.igst+itc.cgst+itc.sgst)}</td>
+            <td class="num" style="font-size:16px">${fmtAmt(np.total)}</td>
+          </tr>
+        </tbody>
+      </table></div>
+      ${np.total<=0?'<div style="padding:12px 16px;background:var(--green2);color:var(--green);font-size:13px;font-weight:700">✅ No tax payable — ITC covers entire output tax</div>':''}
+    </div>`;
+  } catch(e) { $('gstr3b-content').innerHTML = `<div class="card" style="color:var(--red)">Error: ${e.message}</div>`; }
+}
+
+// ── BALANCE SHEET ─────────────────────────────────────────
+
+async function loadBalanceSheet() {
+  if (!_companyId) return;
+  loading('bs-content');
+  try {
+    const asAt = $('to-date').value;
+    const data = await api('/api/reports/balance-sheet', { company_id: _companyId, format: _bsFormat, as_at: asAt||undefined });
+    const L = data.liabilities;
+    const A = data.assets;
+
+    const renderSide = (sections) => Object.entries(sections).map(([key, entries]) => {
+      if (!entries?.length) return '';
+      const label = key.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+      const total = entries.reduce((s,e)=>s+(e.amount||0),0);
+      return `<div class="bs-section">
+        <div class="bs-section-label">${label}</div>
+        ${entries.map(e=>`<div class="bs-row indent"><span>${e.name}</span><span class="amt">${fmtAmt(e.amount)}</span></div>`).join('')}
+        ${entries.length>1?`<div class="bs-row subtotal"><span>Total ${label}</span><span class="amt">${fmtAmt(total)}</span></div>`:''}
+      </div>`;
+    }).join('');
+
+    $('bs-content').innerHTML = `
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="background:var(--blue);color:#fff;padding:12px 20px;font-size:13px;display:flex;justify-content:space-between">
+        <span>Balance Sheet as at ${asAt || 'Date'}</span>
+        <span>${data.company?.name||''}</span>
+      </div>
+      <div class="bs-wrap">
+        <div class="bs-side">
+          <div class="bs-side-hd">LIABILITIES</div>
+          ${renderSide(L)}
+          <div class="bs-total"><span>Total Liabilities</span><span class="amt">${fmtAmt(data.totals.liabilities)}</span></div>
+        </div>
+        <div class="bs-side" style="border-left:1px solid var(--border)">
+          <div class="bs-side-hd">ASSETS</div>
+          ${renderSide(A)}
+          <div class="bs-total"><span>Total Assets</span><span class="amt">${fmtAmt(data.totals.assets)}</span></div>
+        </div>
+      </div>
+      ${Math.abs(data.totals.difference||0)>0.5?`<div style="padding:10px 16px;background:var(--red2);color:var(--red);font-size:12px">⚠️ Difference: ${fmtAmt(Math.abs(data.totals.difference))} — Check opening balances</div>`:'<div style="padding:10px 16px;background:var(--green2);color:var(--green);font-size:12px">✅ Balance Sheet is balanced</div>'}
+    </div>`;
+  } catch(e) { $('bs-content').innerHTML = `<div class="card" style="color:var(--red)">Error: ${e.message}</div>`; }
+}
+
+// ── P&L ──────────────────────────────────────────────────
+
+async function loadPL() {
+  if (!_companyId) return;
+  loading('pl-content');
+  try {
+    const data = await api('/api/reports/profit-loss', {
+      company_id: _companyId, format: _plFormat,
+      from_date: $('from-date').value, to_date: $('to-date').value,
+    });
+
+    const renderSection = (entries, color) => {
+      if (!entries?.length) return '<div class="pl-row"><span style="color:var(--muted)">No entries</span><span>—</span></div>';
+      return entries.map(e => `<div class="pl-row"><span>${e.name}</span><span class="amt">${fmtAmt(e.amount)}</span></div>`).join('');
+    };
+
+    const I = data.income; const E = data.expenses;
+    const allIncome   = [...(I.direct||[]),...(I.indirect||[]),...(I.other||[])];
+    const allExpense  = [...(E.direct||[]),...(E.indirect||[]),...(E.other||[])];
+    const isProfit    = data.net_profit >= 0;
+
+    $('pl-content').innerHTML = `
+    <div class="pl-wrap">
+      <div class="pl-section">
+        <div class="pl-section-hd expense">Expenditure</div>
+        ${I.direct?.length?`<div style="padding:8px 16px 0;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase">Direct Expenses</div>`:''}
+        ${renderSection(E.direct)}
+        ${E.indirect?.length?`<div style="padding:8px 16px 0;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase">Indirect Expenses</div>`:''}
+        ${renderSection(E.indirect)}
+        ${E.other?.length?renderSection(E.other):''}
+        <div class="pl-row subtotal"><span>Total Expenses</span><span class="amt">${fmtAmt(data.totals.expenses)}</span></div>
+        ${!isProfit?`<div class="pl-row net-profit"><span>⬆ Net Profit</span><span class="amt">${fmtAmt(Math.abs(data.net_profit))}</span></div>`:''}
+      </div>
+      <div class="pl-section">
+        <div class="pl-section-hd income">Income</div>
+        ${I.direct?.length?`<div style="padding:8px 16px 0;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase">Direct Income</div>`:''}
+        ${renderSection(I.direct)}
+        ${I.indirect?.length?`<div style="padding:8px 16px 0;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase">Other Income</div>`:''}
+        ${renderSection(I.indirect)}
+        ${I.other?.length?renderSection(I.other):''}
+        <div class="pl-row subtotal"><span>Total Income</span><span class="amt">${fmtAmt(data.totals.income)}</span></div>
+        ${isProfit?`<div class="pl-row net-profit"><span>⬆ Net Profit</span><span class="amt">${fmtAmt(data.net_profit)}</span></div>`:
+                   `<div class="pl-row net-loss"><span>⬇ Net Loss</span><span class="amt">${fmtAmt(Math.abs(data.net_profit))}</span></div>`}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;display:flex;gap:32px;align-items:center">
+      <div><div style="font-size:11px;color:var(--text3)">Gross Profit</div><div style="font-size:20px;font-weight:800;color:${data.gross_profit>=0?'var(--green)':'var(--red)'}">${fmtAmt(data.gross_profit)}</div></div>
+      <div><div style="font-size:11px;color:var(--text3)">Net Profit</div><div style="font-size:20px;font-weight:800;color:${isProfit?'var(--green)':'var(--red)'}">${fmtAmt(data.net_profit)}</div></div>
+      <div><div style="font-size:11px;color:var(--text3)">Net Margin</div><div style="font-size:20px;font-weight:800;color:var(--blue)">${fmtPct(data.totals.margin)}</div></div>
+      <div><div style="font-size:11px;color:var(--text3)">Period</div><div style="font-size:13px;font-weight:600">${data.period}</div></div>
+    </div>`;
+  } catch(e) { $('pl-content').innerHTML = `<div class="card" style="color:var(--red)">Error: ${e.message}</div>`; }
+}
+
+// ── RECEIVABLES ───────────────────────────────────────────
+
+async function loadReceivables() {
+  if (!_companyId) return;
+  loading('recv-content');
+  try {
+    const { data, total } = await api('/api/reports/receivables', { company_id: _companyId });
+    $('recv-content').innerHTML = `
+      <div class="summary-tile tile-red" style="max-width:300px;margin-bottom:16px">
+        <div class="tile-label">Total Receivable</div>
+        <div class="tile-amount amt">${fmtAmt(total)}</div>
+        <div class="tile-sub">${data.length} parties</div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Party Name</th><th>GSTIN</th><th>Phone</th>
+          <th class="num">Pending Invoices</th><th class="num">Balance Due</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${data.map(p=>`<tr>
+            <td><strong>${p.party_name}</strong></td>
+            <td><code style="font-size:11px">${p.gstin||'—'}</code></td>
+            <td>${p.phone||'—'}</td>
+            <td class="num">${p.pending_invoices}</td>
+            <td class="num amt" style="color:var(--red);font-weight:700">${fmtAmt(p.balance)}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="alert('Send reminder to ${p.phone}')">📱 Remind</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+  } catch(e) { $('recv-content').innerHTML = `<div class="card" style="color:var(--red)">Error: ${e.message}</div>`; }
+}
+
+// ── Format helpers ────────────────────────────────────────
+
+function gstrSection(title, count, bodyHtml) {
+  return `<div class="gst-section">
+    <div class="gst-section-hd" onclick="this.nextElementSibling.classList.toggle('collapsed')">
+      <span class="gst-section-title">${title}</span>
+      <span class="gst-section-tag">${count} records</span>
+    </div>
+    <div class="gst-section-body">${bodyHtml}</div>
+  </div>`;
+}
+
+function formatPeriod(p) {
+  if (!p || !p.includes('-')) return p;
+  const [y, m] = p.split('-');
+  const months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[parseInt(m)]} ${y}`;
+}
+
+function setBSFormat(fmt) {
+  _bsFormat = fmt;
+  $('bs-fmt-detailed').classList.toggle('active', fmt==='detailed');
+  $('bs-fmt-condensed').classList.toggle('active', fmt==='condensed');
+  loadBalanceSheet();
+}
+
+function setPLFormat(fmt) {
+  _plFormat = fmt;
+  $('pl-fmt-detailed').classList.toggle('active', fmt==='detailed');
+  $('pl-fmt-condensed').classList.toggle('active', fmt==='condensed');
+  loadPL();
+}
+
+function selectPeriodAndGo(period, section) {
+  $('sel-period').value = period;
+  showSection(section);
+}
+
+async function exportGSTR1(format) {
+  const period = $('sel-period').value;
+  if (!period) { alert('Select a period first'); return; }
+  window.open(`${API}/api/gst/gstr1/export?company_id=${_companyId}&period=${period}&format=${format}&token=${_token}`, '_blank');
+}
+
+function exportCurrentSection() {
+  if (_section === 'gstr1') exportGSTR1('json');
+}
+
+async function lockReturn(type) {
+  const period = $('sel-period').value;
+  if (!period) { alert('Select a period first'); return; }
+  if (!confirm(`File ${type} for ${formatPeriod(period)}? This will lock the return.`)) return;
+  const arn = prompt('Enter ARN (Acknowledgement Reference Number) from GST portal:', 'AA270000000000Q');
+  try {
+    const r = await fetch(`${API}/api/gst/returns/lock`, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+_token },
+      body: JSON.stringify({ company_id: _companyId, return_type: type, period, arn })
+    });
+    const d = await r.json();
+    alert(d.message || 'Return filed successfully');
+    loadCurrentSection();
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+function printSection() { window.print(); }
+</script>
+</body>
+</html>
